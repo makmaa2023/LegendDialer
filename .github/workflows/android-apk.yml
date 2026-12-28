@@ -32,6 +32,17 @@ jobs:
           mkdir -p build-source
           unzip -q LegendDialer-CloudBuild-Ready.zip -d build-source
           find build-source -maxdepth 3 -type f -name "settings.gradle*" -print
+      - name: Fix BigDecimal division
+        run: |
+          python3 - << 'PY'
+          import pathlib
+          p = pathlib.Path("build-source/LegendDialer-Android/app/src/main/java/com/legend/dialer/MainActivity.kt")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("stats[4] / 3600", "stats[4].toLong() / 3600")
+          s = s.replace("stats[4] % 3600", "stats[4].toLong() % 3600")
+          p.write_text(s, encoding="utf-8")
+          print("patched")
+          PY
 
       - name: Build APK
         run: |
