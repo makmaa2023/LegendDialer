@@ -6,6 +6,7 @@ import android.content.*
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
@@ -49,24 +50,48 @@ class MainActivity : Activity() {
         text = t; textSize = size; setTextColor(Color.WHITE); setPadding(dp(8), dp(8), dp(8), dp(8))
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
     }
+    private fun card(color:Int,radius:Float=28f)=GradientDrawable().apply{
+        setColor(color);cornerRadius=radius
+    }
     private fun btn(t: String, click: () -> Unit) = Button(this).apply {
-        text = t; textSize = 18f; setOnClickListener { click() }
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        text = t; textSize = 19f; setTextColor(Color.WHITE); isAllCaps=false
+        setPadding(dp(6),dp(14),dp(6),dp(14))
+        background=card(Color.rgb(43,52,82),24f)
+        setOnClickListener { click() }
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply{
+            setMargins(dp(4),dp(4),dp(4),dp(4))
+        }
     }
     private fun row(vararg views: View) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; views.forEach { addView(it) }
     }
 
     private fun buildUi() {
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(18,18,28)) }
-        root.addView(tv("LegendDialer", 28f, true).apply { gravity = Gravity.CENTER })
-        val tabs = row(btn("اتصال"){showDialer()}, btn("السجل"){showLog()}, btn("جهات الاتصال"){showContacts()},
-            btn("الانظمة"){showSystems()}, btn("المزيد"){showMore()})
-        root.addView(tabs)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14),dp(18),dp(14),dp(10))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(10,14,28),Color.rgb(24,20,48),Color.rgb(8,10,18))
+            )
+        }
+        root.addView(tv("👑 LegendDialer",32f,true).apply{gravity=Gravity.CENTER})
+        root.addView(tv("مدير مكالماتك اللي فاكر كل حاجة",18f).apply{
+            gravity=Gravity.CENTER;setTextColor(Color.rgb(180,190,215))
+        })
         val scroll = ScrollView(this)
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4),dp(10),dp(4),dp(16))
+        }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val tabs = row(btn("📞\nاتصال"){showDialer()}, btn("🕘\nالسجل"){showLog()}, btn("👥\nالاسماء"){showContacts()},
+            btn("🧠\nالانظمة"){showSystems()}, btn("•••\nالمزيد"){showMore()}).apply{
+            setPadding(dp(6),dp(8),dp(6),dp(8))
+            background=card(Color.rgb(28,34,58),32f)
+        }
+        root.addView(tabs)
         setContentView(root)
     }
 
@@ -75,7 +100,6 @@ class MainActivity : Activity() {
 
     private fun addItem(item: Item) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(6),dp(6),dp(6),dp(6)) }
-        // الضغطة على الاسم تفتح صفحة الرقم ولا تتصل
         val shownName = if(item.name=="بدون اسم"||item.name.isBlank()) lookupName(item.number) else item.name
         box.addView(tv("$shownName\n${item.number}\n${item.info}", 20f).apply {
             setOnClickListener { showDetail(shownName, item.number) }
@@ -253,7 +277,7 @@ class MainActivity : Activity() {
                 val name=it.getString(0)?:""; val num=it.getString(1)?:""
                 if(q.isNotEmpty() && !name.contains(q,true) && !num.contains(q)) continue
                 if(!seen.add(num)) continue
-                val old=content; // add into listBox manually
+                val old=content
                 val b=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
                 b.addView(tv("$name\n$num",20f).apply{setOnClickListener{showDetail(name,num)}})
                 b.addView(row(btn("فتح"){showDetail(name,num)},btn("اتصال"){call(num)}))
@@ -342,7 +366,6 @@ class MainActivity : Activity() {
         val sim=if(forcedSim==-2) prefs.getInt(key("sim",number),-1) else forcedSim
         val intent=Intent(Intent.ACTION_CALL,Uri.parse("tel:"+Uri.encode(number)))
         if(sim>=0){
-            // محاولة اختيار الشريحة حسب الجهاز
             intent.putExtra("com.android.phone.extra.slot",sim)
             intent.putExtra("slot",sim); intent.putExtra("simSlot",sim)
             try{
