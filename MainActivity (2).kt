@@ -86,7 +86,6 @@ class MainActivity : Activity() {
         content.addView(box)
     }
 
-
     private fun lookupName(number:String):String{
         try{
             val uri=Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI,Uri.encode(number))
@@ -207,9 +206,9 @@ class MainActivity : Activity() {
         content.addView(e);val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(box)
         content.addView(btn("بحث"){box.removeAllViews();val q=e.text.toString().trim()
             allContacts().filter{it.name.contains(q,true)||it.number.contains(q)||(prefs.getString(key("note",it.number),"")?:"").contains(q,true)}
-            .take(30).forEach{val b=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-                b.addView(tv("${it.name}\n${it.number}",20f).apply{setOnClickListener{showDetail(it.name,it.number)};setOnLongClickListener{showServices(it.name,it.number);true}})
-                b.addView(row(btn("اتصال"){call(it.number)},btn("فتح"){showDetail(it.name,it.number)}));box.addView(b)}})
+            .take(30).forEach{item->val b=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+                b.addView(tv("${item.name}\n${item.number}",20f).apply{setOnClickListener{showDetail(item.name,item.number)};setOnLongClickListener{showServices(item.name,item.number);true}})
+                b.addView(row(btn("اتصال"){call(item.number)},btn("فتح"){showDetail(item.name,item.number)}));box.addView(b)}})
     }
     private fun showCustomize(){
         clear("تخصيص واجهة المكالمة")
