@@ -9,18 +9,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
       - name: Unzip
         run: |
-          python3 -c "import zipfile; z=zipfile.ZipFile('LegendDialer-CloudBuild-Ready.zip'); [print(n) or z.extract(n,'app-src') for n in z.namelist()]" || true
-          chmod -R u+rwX app-src || true
-          find app-src -maxdepth 4 -type f | head -100
+          python3 - << 'PY'
+          import zipfile, os
+          z=zipfile.ZipFile('LegendDialer-CloudBuild-Ready.zip')
+          for n in z.namelist():
+              p=os.path.join('app-src', n.replace('\\','/'))
+              print(p)
+              if n.endswith('/') or n.endswith('\\'):
+                  os.makedirs(p, exist_ok=True)
+              else:
+                  os.makedirs(os.path.dirname(p), exist_ok=True)
+                  open(p,'wb').write(z.read(n))
+          PY
+          find app-src -maxdepth 3 -type f
       - name: Build APK
         run: |
-          DIR=$(dirname "$(find app-src -name gradlew | head -1)")
-          echo "DIR=$DIR"
-          cd "$DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          cd app-src/LegendDialer-Android
+          gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: LegendDialer-APK
